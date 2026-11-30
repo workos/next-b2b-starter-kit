@@ -19,6 +19,31 @@ export const POST = async (req: NextRequest) => {
   }
 
   try {
+    // Retrieve price ID from Stripe before creating anything, so a missing
+    // price does not leave behind an organization that cannot check out.
+    // The Stripe look up key for the price *must* be the same as the subscription level string
+    let price;
+
+    try {
+      const prices = await stripe.prices.list({
+        lookup_keys: [subscriptionLevel],
+      });
+      price = prices.data[0];
+    } catch (error) {
+      console.error(
+        'Error retrieving price from Stripe. This is likely because the products and prices have not been created yet. Run the setup script `pnpm run setup` to automatically create them.',
+        error,
+      );
+      return NextResponse.json({ error: 'Error retrieving price from Stripe' }, { status: 500 });
+    }
+
+    if (!price) {
+      console.error(
+        `No Stripe price found for lookup key "${subscriptionLevel}". Run the setup script \`pnpm run setup\` to automatically create the products and prices.`,
+      );
+      return NextResponse.json({ error: 'Error retrieving price from Stripe' }, { status: 500 });
+    }
+
     const organization = await workos.organizations.createOrganization({
       name: orgName,
     });
@@ -28,22 +53,6 @@ export const POST = async (req: NextRequest) => {
       userId: user.id,
       roleSlug: 'admin',
     });
-
-    // Retrieve price ID from Stripe
-    // The Stripe look up key for the price *must* be the same as the subscription level string
-    let price;
-
-    try {
-      price = await stripe.prices.list({
-        lookup_keys: [subscriptionLevel],
-      });
-    } catch (error) {
-      console.error(
-        'Error retrieving price from Stripe. This is likely because the products and prices have not been created yet. Run the setup script `pnpm run setup` to automatically create them.',
-        error,
-      );
-      return NextResponse.json({ error: 'Error retrieving price from Stripe' }, { status: 500 });
-    }
 
     // Create Stripe customer
     const customer = await stripe.customers.create({
@@ -70,7 +79,7 @@ export const POST = async (req: NextRequest) => {
       billing_address_collection: 'auto',
       line_items: [
         {
-          price: price.data[0].id,
+          price: price.id,
           quantity: 1,
         },
       ],
