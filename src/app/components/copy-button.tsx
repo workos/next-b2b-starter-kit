@@ -11,10 +11,9 @@ export default function CopyButton({ children, copyValue }: { children: ReactNod
   const isHydrated = useIsHydrated();
 
   const copyToClipboard = async () => {
-    setCopied(true);
-
     try {
       await navigator.clipboard.writeText(copyValue);
+      setCopied(true);
     } catch (err) {
       console.error('Failed to copy: ', err);
     }
