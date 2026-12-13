@@ -19,7 +19,7 @@
     "@workos-inc/node": "^10.7.0",
     "@workos-inc/widgets": "1.15.0",
     "concurrently": "^10.0.3",
-    "convex": "^1.42.2",
+    "convex": "^1.48.0",
     "convex-helpers": "^0.1.120",
     "jose": "^6.2.3",
     "next": "^16.2.10",
